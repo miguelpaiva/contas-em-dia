@@ -997,14 +997,45 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteCard = useCallback(async (cardId: string) => {
+    // Remove compras/parcelas do cartão e limpa "pago no cartão" nas contas ligadas
+    const relatedEntries = data.entries.filter((e) => e.cardId === cardId);
+    const billIdsToClear = new Set(
+      relatedEntries
+        .map((e) => e.sourceBillEntryId)
+        .filter((id): id is string => Boolean(id))
+    );
+    for (const e of data.entries) {
+      if (e.paidWithCardId === cardId) billIdsToClear.add(e.id);
+    }
+
+    const clearedBills: EntryItem[] = [];
+    for (const billId of billIdsToClear) {
+      const bill = data.entries.find((e) => e.id === billId);
+      if (bill) {
+        const cleared = clearBillCardPayment(bill);
+        clearedBills.push(cleared);
+        await repoRef.current.upsertEntry(cleared);
+      }
+    }
+
+    for (const e of relatedEntries) {
+      await repoRef.current.deleteEntry(e.id);
+    }
     await repoRef.current.deleteCard(cardId);
+
+    const removedIds = new Set(relatedEntries.map((e) => e.id));
+    const clearedById = new Map(clearedBills.map((b) => [b.id, b]));
+
     setData((prev) => ({
       ...prev,
       cards: prev.cards.filter((c) => c.id !== cardId),
       cardStatements: prev.cardStatements.filter((s) => s.cardId !== cardId),
+      entries: prev.entries
+        .filter((e) => !removedIds.has(e.id))
+        .map((e) => clearedById.get(e.id) ?? e),
     }));
     triggerLightHaptic();
-  }, []);
+  }, [data.entries]);
 
   const payCardStatement = useCallback(
     async (cardId: string, month: MonthKey, markAsPaid: boolean = true) => {

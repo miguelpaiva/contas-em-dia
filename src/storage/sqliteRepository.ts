@@ -569,30 +569,8 @@ export class SqliteFinanceRepository implements FinanceRepository {
 
       for (const e of snapshot.entries) {
         await txn.runAsync(
-          `INSERT INTO entries (id, month, kind, title, amount_cents, category, income_type, expense_type, frequency, due_date, is_paid, paid_at, card_id, installment_number, installment_total, installment_group_id, recurring_id, calendar_event_id, notes, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            e.id,
-            e.month,
-            e.kind,
-            e.title,
-            e.amountCents,
-            e.category,
-            e.incomeType ?? null,
-            e.expenseType ?? null,
-            e.frequency,
-            e.dueDate,
-            e.isPaid ? 1 : 0,
-            e.paidAt ?? null,
-            e.cardId ?? null,
-            e.installmentNumber ?? null,
-            e.installmentTotal ?? null,
-            e.installmentGroupId ?? null,
-            e.recurringId ?? null,
-            e.calendarEventId ?? null,
-            e.notes ?? null,
-            e.createdAt,
-          ]
+          SqliteFinanceRepository.ENTRY_UPSERT_SQL,
+          this.entryUpsertParams(e)
         );
       }
 
