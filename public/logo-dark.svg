@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Contas em Dia">
+  <rect width="256" height="256" rx="56" fill="#16211D"/>
+  <circle cx="128" cy="128" r="72" fill="none" stroke="#22C593" stroke-width="22"/>
+  <path d="M88 132 L118 160 L172 96" fill="none" stroke="#22C593" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

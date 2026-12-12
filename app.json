@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "contas-em-dia",
+    "name": "Contas em Dia",
     "slug": "contas-em-dia",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,29 +8,67 @@
     "scheme": "contasemdia",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "supportsTablet": true,
+      "bundleIdentifier": "com.miguel.contasemdia",
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {
+        "NSCalendarsUsageDescription": "O Contas em Dia usa sua agenda para salvar lembretes dos dias de vencimento das suas contas e faturas.",
+        "NSCalendarsFullAccessUsageDescription": "O Contas em Dia usa sua agenda para criar e atualizar lembretes das suas contas e faturas.",
+        "NSRemindersUsageDescription": "O Contas em Dia pode adicionar lembretes de vencimento na sua agenda."
+      }
     },
     "android": {
+      "package": "com.miguel.contasemdia",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E6F7F1",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "permissions": [
+        "READ_CALENDAR",
+        "WRITE_CALENDAR",
+        "POST_NOTIFICATIONS"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Contas em Dia",
+      "shortName": "Contas",
+      "themeColor": "#0E9F77",
+      "backgroundColor": "#E6F7F1"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#E6F7F1",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0D1411",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "O Contas em Dia usa sua agenda para salvar lembretes dos dias de vencimento das suas contas e faturas.",
+          "remindersPermission": "O Contas em Dia pode adicionar lembretes das suas contas."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0E9F77",
+          "enableRemoteNotifications": false
         }
       ]
     ],
