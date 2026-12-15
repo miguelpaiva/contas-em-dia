@@ -16,6 +16,8 @@ export function buildBackupSnapshot(
     expenseLists: data.expenseLists,
     expenseListItems: data.expenseListItems,
     skippedRecurring: data.skippedRecurring,
+    savingsGoals: data.savingsGoals,
+    savingsDeposits: data.savingsDeposits,
     settings,
   };
 }
@@ -62,6 +64,12 @@ export function validateBackupSnapshot(rawText: string): AppBackupSnapshot {
       : [],
     skippedRecurring: Array.isArray(obj.skippedRecurring)
       ? (obj.skippedRecurring as AppBackupSnapshot['skippedRecurring'])
+      : [],
+    savingsGoals: Array.isArray(obj.savingsGoals)
+      ? (obj.savingsGoals as AppBackupSnapshot['savingsGoals'])
+      : [],
+    savingsDeposits: Array.isArray(obj.savingsDeposits)
+      ? (obj.savingsDeposits as AppBackupSnapshot['savingsDeposits'])
       : [],
     settings:
       obj.settings && typeof obj.settings === 'object'

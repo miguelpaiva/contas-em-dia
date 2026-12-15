@@ -14,7 +14,8 @@
       "infoPlist": {
         "NSCalendarsUsageDescription": "O Contas em Dia usa sua agenda para salvar lembretes dos dias de vencimento das suas contas e faturas.",
         "NSCalendarsFullAccessUsageDescription": "O Contas em Dia usa sua agenda para criar e atualizar lembretes das suas contas e faturas.",
-        "NSRemindersUsageDescription": "O Contas em Dia pode adicionar lembretes de vencimento na sua agenda."
+        "NSRemindersUsageDescription": "O Contas em Dia pode adicionar lembretes de vencimento na sua agenda.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -28,7 +29,9 @@
       "permissions": [
         "READ_CALENDAR",
         "WRITE_CALENDAR",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -75,6 +78,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b8004a83-e784-4c89-818c-5d23e8dd617b"
+      }
     }
   }
 }

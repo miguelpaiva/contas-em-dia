@@ -77,6 +77,19 @@ export default function AppTabs() {
         }}
       />
       <Tabs.Screen
+        name="guardar"
+        options={{
+          title: 'Guardar',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'wallet' : 'wallet-outline'}
+              size={22}
+              color={typeof color === 'string' ? color : theme.primary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="cartoes"
         options={{
           title: 'Cartões',

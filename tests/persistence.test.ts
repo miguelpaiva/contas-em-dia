@@ -127,6 +127,26 @@ test('backup JSON preserva todos os campos de EntryItem (incl. pago no cartão)'
       },
     ],
     skippedRecurring: [{ recurringId: 'tpl-1', month: '2026-11' }],
+    savingsGoals: [
+      {
+        id: 'goal-1',
+        title: 'Reserva',
+        targetCents: 300000,
+        deadlineMonth: '2027-06',
+        archived: false,
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+    savingsDeposits: [
+      {
+        id: 'dep-1',
+        goalId: 'goal-1',
+        amountCents: 5000,
+        date: '2026-12-10',
+        note: null,
+        createdAt: '2026-12-10T00:00:00.000Z',
+      },
+    ],
   };
 
   const snapshot = buildBackupSnapshot(bundle, TEST_SETTINGS);
@@ -150,8 +170,25 @@ test('backup JSON preserva todos os campos de EntryItem (incl. pago no cartão)'
   assert.equal(restored.expenseLists[0]?.linkedEntryId, 'ent-linked');
   assert.equal(restored.expenseListItems[0]?.checked, true);
   assert.equal(restored.skippedRecurring[0]?.month, '2026-11');
+  assert.equal(restored.savingsGoals[0]?.title, 'Reserva');
+  assert.equal(restored.savingsGoals[0]?.targetCents, 300000);
+  assert.equal(restored.savingsDeposits[0]?.amountCents, 5000);
   assert.equal(restored.settings?.userName, 'Miguel');
   assert.equal(restored.settings?.themeMode, 'system');
+  assert.equal(JSON.stringify(snapshot).includes('sk-or-'), false);
+});
+
+test('backup antigo sem cofrinho restaura com listas vazias', () => {
+  const legacy = {
+    version: 1,
+    exportedAt: '2026-01-01T00:00:00.000Z',
+    cards: [],
+    recurringTemplates: [],
+    entries: [],
+  };
+  const restored = validateBackupSnapshot(JSON.stringify(legacy));
+  assert.deepEqual(restored.savingsGoals, []);
+  assert.deepEqual(restored.savingsDeposits, []);
 });
 
 test('checklist de campos EntryItem cobertos pelo upsert SQLite (23 colunas)', () => {

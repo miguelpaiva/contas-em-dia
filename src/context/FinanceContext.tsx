@@ -43,6 +43,8 @@ import type {
   ExpenseList,
   ExpenseListItem,
   ExpenseType,
+  SavingsDeposit,
+  SavingsGoal,
   IncomeType,
   MonthKey,
   RecurringTemplate,
@@ -105,6 +107,8 @@ interface FinanceContextValue {
   cardSummaries: CardStatementSummary[];
   expenseLists: ExpenseList[];
   expenseListItems: ExpenseListItem[];
+  savingsGoals: SavingsGoal[];
+  savingsDeposits: SavingsDeposit[];
   totalDataCount: number;
 
   // Navegação de mês
@@ -170,6 +174,22 @@ interface FinanceContextValue {
   deleteListItem: (itemId: string) => Promise<void>;
   launchListIntoMonthExpenses: (listId: string, onlyChecked: boolean) => Promise<EntryItem>;
 
+  saveSavingsGoal: (input: {
+    id?: string;
+    title: string;
+    targetCents: number;
+    deadlineMonth?: MonthKey | null;
+    archived?: boolean;
+  }) => Promise<SavingsGoal>;
+  deleteSavingsGoal: (goalId: string) => Promise<void>;
+  addSavingsDeposit: (input: {
+    goalId: string;
+    amountCents: number;
+    date?: string;
+    note?: string;
+  }) => Promise<SavingsDeposit>;
+  deleteSavingsDeposit: (depositId: string) => Promise<void>;
+
   // Preferências, Backup e Dados de Exemplo
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   enableNotificationsWithPrompt: () => Promise<boolean>;
@@ -189,6 +209,8 @@ const EMPTY_DATA: FinanceDataBundle = {
   expenseLists: [],
   expenseListItems: [],
   skippedRecurring: [],
+  savingsGoals: [],
+  savingsDeposits: [],
 };
 
 function triggerLightHaptic(): void {
@@ -1233,6 +1255,84 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [data.expenseLists, data.expenseListItems, currentMonth]
   );
 
+  const saveSavingsGoal = useCallback(
+    async (input: {
+      id?: string;
+      title: string;
+      targetCents: number;
+      deadlineMonth?: MonthKey | null;
+      archived?: boolean;
+    }) => {
+      const existing = input.id
+        ? data.savingsGoals.find((g) => g.id === input.id)
+        : undefined;
+      const goal: SavingsGoal = {
+        id: existing?.id ?? createId('goal'),
+        title: input.title.trim(),
+        targetCents: input.targetCents,
+        deadlineMonth: input.deadlineMonth ?? null,
+        archived: input.archived ?? existing?.archived ?? false,
+        createdAt: existing?.createdAt ?? new Date().toISOString(),
+      };
+      await repoRef.current.upsertSavingsGoal(goal);
+      setData((prev) => {
+        const idx = prev.savingsGoals.findIndex((g) => g.id === goal.id);
+        const next = [...prev.savingsGoals];
+        if (idx >= 0) next[idx] = goal;
+        else next.push(goal);
+        return { ...prev, savingsGoals: next };
+      });
+      triggerSuccessHaptic();
+      return goal;
+    },
+    [data.savingsGoals]
+  );
+
+  const deleteSavingsGoal = useCallback(async (goalId: string) => {
+    await repoRef.current.deleteSavingsGoal(goalId);
+    setData((prev) => ({
+      ...prev,
+      savingsGoals: prev.savingsGoals.filter((g) => g.id !== goalId),
+      savingsDeposits: prev.savingsDeposits.filter((d) => d.goalId !== goalId),
+    }));
+    triggerLightHaptic();
+  }, []);
+
+  const addSavingsDeposit = useCallback(
+    async (input: {
+      goalId: string;
+      amountCents: number;
+      date?: string;
+      note?: string;
+    }) => {
+      const deposit: SavingsDeposit = {
+        id: createId('dep'),
+        goalId: input.goalId,
+        amountCents: input.amountCents,
+        date: input.date ?? getTodayDateKey(),
+        note: input.note?.trim() || null,
+        createdAt: new Date().toISOString(),
+      };
+      await repoRef.current.upsertSavingsDeposit(deposit);
+      setData((prev) => ({
+        ...prev,
+        savingsDeposits: [deposit, ...prev.savingsDeposits],
+      }));
+      triggerSuccessHaptic();
+      return deposit;
+    },
+    []
+  );
+
+  const deleteSavingsDeposit = useCallback(async (depositId: string) => {
+    await repoRef.current.deleteSavingsDeposit(depositId);
+    setData((prev) => ({
+      ...prev,
+      savingsDeposits: prev.savingsDeposits.filter((d) => d.id !== depositId),
+    }));
+    triggerLightHaptic();
+  }, []);
+
   const loadSampleData = useCallback(async () => {
     const sample = buildSampleData();
     await repoRef.current.replaceAllData(sample);
@@ -1265,6 +1365,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       expenseLists: parsed.expenseLists,
       expenseListItems: parsed.expenseListItems,
       skippedRecurring: parsed.skippedRecurring,
+      savingsGoals: parsed.savingsGoals,
+      savingsDeposits: parsed.savingsDeposits,
     };
 
     await repoRef.current.replaceAllData(bundle);
@@ -1293,6 +1395,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       cardSummaries,
       expenseLists: data.expenseLists,
       expenseListItems: data.expenseListItems,
+      savingsGoals: data.savingsGoals,
+      savingsDeposits: data.savingsDeposits,
       totalDataCount,
       setMonth,
       shiftMonth,
@@ -1316,6 +1420,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       toggleListItem,
       deleteListItem,
       launchListIntoMonthExpenses,
+      saveSavingsGoal,
+      deleteSavingsGoal,
+      addSavingsDeposit,
+      deleteSavingsDeposit,
       updateSettings,
       enableNotificationsWithPrompt,
       loadSampleData,
@@ -1355,6 +1463,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       toggleListItem,
       deleteListItem,
       launchListIntoMonthExpenses,
+      saveSavingsGoal,
+      deleteSavingsGoal,
+      addSavingsDeposit,
+      deleteSavingsDeposit,
       updateSettings,
       enableNotificationsWithPrompt,
       loadSampleData,

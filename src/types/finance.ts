@@ -119,6 +119,26 @@ export interface SkippedRecurring {
   month: MonthKey;
 }
 
+/** Meta de guardar dinheiro dentro do app. Não é conta de banco nem investimento. */
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  targetCents: number;
+  deadlineMonth?: MonthKey | null;
+  archived: boolean;
+  createdAt: string;
+}
+
+/** Valor que a pessoa marcou como separado para uma meta. */
+export interface SavingsDeposit {
+  id: string;
+  goalId: string;
+  amountCents: number;
+  date: string; // YYYY-MM-DD
+  note?: string | null;
+  createdAt: string;
+}
+
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 export interface AppSettings {
@@ -145,5 +165,7 @@ export interface AppBackupSnapshot {
   expenseLists: ExpenseList[];
   expenseListItems: ExpenseListItem[];
   skippedRecurring: SkippedRecurring[];
+  savingsGoals: SavingsGoal[];
+  savingsDeposits: SavingsDeposit[];
   settings?: Partial<AppSettings>;
 }

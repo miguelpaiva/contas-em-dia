@@ -9,6 +9,8 @@ import type {
   ExpenseListItem,
   MonthKey,
   RecurringTemplate,
+  SavingsDeposit,
+  SavingsGoal,
   SkippedRecurring,
 } from '@/types/finance';
 
@@ -16,18 +18,22 @@ import type { FinanceDataBundle, FinanceRepository } from './repository';
 
 const WEB_STORAGE_KEY = '@contasemdia/web_db_v1';
 
-const EMPTY_BUNDLE: FinanceDataBundle = {
-  cards: [],
-  recurringTemplates: [],
-  entries: [],
-  cardStatements: [],
-  expenseLists: [],
-  expenseListItems: [],
-  skippedRecurring: [],
-};
+function emptyBundle(): FinanceDataBundle {
+  return {
+    cards: [],
+    recurringTemplates: [],
+    entries: [],
+    cardStatements: [],
+    expenseLists: [],
+    expenseListItems: [],
+    skippedRecurring: [],
+    savingsGoals: [],
+    savingsDeposits: [],
+  };
+}
 
 export class WebFinanceRepository implements FinanceRepository {
-  private cache: FinanceDataBundle = { ...EMPTY_BUNDLE };
+  private cache: FinanceDataBundle = emptyBundle();
 
   private async persist(): Promise<void> {
     await AsyncStorage.setItem(WEB_STORAGE_KEY, JSON.stringify(this.cache));
@@ -46,10 +52,12 @@ export class WebFinanceRepository implements FinanceRepository {
           expenseLists: parsed.expenseLists ?? [],
           expenseListItems: parsed.expenseListItems ?? [],
           skippedRecurring: parsed.skippedRecurring ?? [],
+          savingsGoals: parsed.savingsGoals ?? [],
+          savingsDeposits: parsed.savingsDeposits ?? [],
         };
       }
     } catch {
-      this.cache = { ...EMPTY_BUNDLE };
+      this.cache = emptyBundle();
     }
   }
 
@@ -62,6 +70,8 @@ export class WebFinanceRepository implements FinanceRepository {
       expenseLists: [...this.cache.expenseLists],
       expenseListItems: [...this.cache.expenseListItems],
       skippedRecurring: [...this.cache.skippedRecurring],
+      savingsGoals: [...this.cache.savingsGoals],
+      savingsDeposits: [...this.cache.savingsDeposits],
     };
   }
 
@@ -175,6 +185,31 @@ export class WebFinanceRepository implements FinanceRepository {
     await this.persist();
   }
 
+  async upsertSavingsGoal(goal: SavingsGoal): Promise<void> {
+    const idx = this.cache.savingsGoals.findIndex((g) => g.id === goal.id);
+    if (idx >= 0) this.cache.savingsGoals[idx] = goal;
+    else this.cache.savingsGoals.push(goal);
+    await this.persist();
+  }
+
+  async deleteSavingsGoal(id: string): Promise<void> {
+    this.cache.savingsGoals = this.cache.savingsGoals.filter((g) => g.id !== id);
+    this.cache.savingsDeposits = this.cache.savingsDeposits.filter((d) => d.goalId !== id);
+    await this.persist();
+  }
+
+  async upsertSavingsDeposit(deposit: SavingsDeposit): Promise<void> {
+    const idx = this.cache.savingsDeposits.findIndex((d) => d.id === deposit.id);
+    if (idx >= 0) this.cache.savingsDeposits[idx] = deposit;
+    else this.cache.savingsDeposits.unshift(deposit);
+    await this.persist();
+  }
+
+  async deleteSavingsDeposit(id: string): Promise<void> {
+    this.cache.savingsDeposits = this.cache.savingsDeposits.filter((d) => d.id !== id);
+    await this.persist();
+  }
+
   async replaceAllData(
     snapshot: Omit<AppBackupSnapshot, 'version' | 'exportedAt' | 'settings'>
   ): Promise<void> {
@@ -186,12 +221,14 @@ export class WebFinanceRepository implements FinanceRepository {
       expenseLists: [...snapshot.expenseLists],
       expenseListItems: [...snapshot.expenseListItems],
       skippedRecurring: [...snapshot.skippedRecurring],
+      savingsGoals: [...(snapshot.savingsGoals ?? [])],
+      savingsDeposits: [...(snapshot.savingsDeposits ?? [])],
     };
     await this.persist();
   }
 
   async clearAllData(): Promise<void> {
-    this.cache = { ...EMPTY_BUNDLE };
+    this.cache = emptyBundle();
     await this.persist();
   }
 }

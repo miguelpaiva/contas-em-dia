@@ -9,6 +9,8 @@ import type {
   ExpenseListItem,
   MonthKey,
   RecurringTemplate,
+  SavingsDeposit,
+  SavingsGoal,
   SkippedRecurring,
 } from '@/types/finance';
 
@@ -120,6 +122,24 @@ export class SqliteFinanceRepository implements FinanceRepository {
         recurring_id TEXT NOT NULL,
         month TEXT NOT NULL,
         PRIMARY KEY (recurring_id, month)
+      );
+
+      CREATE TABLE IF NOT EXISTS savings_goals (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        target_cents INTEGER NOT NULL,
+        deadline_month TEXT,
+        archived INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS savings_deposits (
+        id TEXT PRIMARY KEY NOT NULL,
+        goal_id TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL
       );
     `);
 
@@ -243,6 +263,24 @@ export class SqliteFinanceRepository implements FinanceRepository {
       month: MonthKey;
     }>('SELECT * FROM skipped_recurring');
 
+    const goalRows = await db.getAllAsync<{
+      id: string;
+      title: string;
+      target_cents: number;
+      deadline_month: MonthKey | null;
+      archived: number;
+      created_at: string;
+    }>('SELECT * FROM savings_goals ORDER BY created_at ASC');
+
+    const depositRows = await db.getAllAsync<{
+      id: string;
+      goal_id: string;
+      amount_cents: number;
+      date: string;
+      note: string | null;
+      created_at: string;
+    }>('SELECT * FROM savings_deposits ORDER BY date DESC, created_at DESC');
+
     return {
       cards: cardRows.map((r) => ({
         id: r.id,
@@ -323,10 +361,26 @@ export class SqliteFinanceRepository implements FinanceRepository {
         recurringId: r.recurring_id,
         month: r.month,
       })),
+      savingsGoals: goalRows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        targetCents: r.target_cents,
+        deadlineMonth: r.deadline_month,
+        archived: Boolean(r.archived),
+        createdAt: r.created_at,
+      })),
+      savingsDeposits: depositRows.map((r) => ({
+        id: r.id,
+        goalId: r.goal_id,
+        amountCents: r.amount_cents,
+        date: r.date,
+        note: r.note,
+        createdAt: r.created_at,
+      })),
     };
   }
 
-  private entryUpsertParams(e: EntryItem): unknown[] {
+  private entryUpsertParams(e: EntryItem): SQLite.SQLiteBindValue[] {
     return [
       e.id,
       e.month,
@@ -521,6 +575,51 @@ export class SqliteFinanceRepository implements FinanceRepository {
     await db.runAsync('DELETE FROM expense_list_items WHERE id = ?', [id]);
   }
 
+  async upsertSavingsGoal(goal: SavingsGoal): Promise<void> {
+    const db = await this.getDb();
+    await db.runAsync(
+      `INSERT OR REPLACE INTO savings_goals (
+        id, title, target_cents, deadline_month, archived, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        goal.id,
+        goal.title,
+        goal.targetCents,
+        goal.deadlineMonth ?? null,
+        goal.archived ? 1 : 0,
+        goal.createdAt,
+      ]
+    );
+  }
+
+  async deleteSavingsGoal(id: string): Promise<void> {
+    const db = await this.getDb();
+    await db.runAsync('DELETE FROM savings_deposits WHERE goal_id = ?', [id]);
+    await db.runAsync('DELETE FROM savings_goals WHERE id = ?', [id]);
+  }
+
+  async upsertSavingsDeposit(deposit: SavingsDeposit): Promise<void> {
+    const db = await this.getDb();
+    await db.runAsync(
+      `INSERT OR REPLACE INTO savings_deposits (
+        id, goal_id, amount_cents, date, note, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        deposit.id,
+        deposit.goalId,
+        deposit.amountCents,
+        deposit.date,
+        deposit.note ?? null,
+        deposit.createdAt,
+      ]
+    );
+  }
+
+  async deleteSavingsDeposit(id: string): Promise<void> {
+    const db = await this.getDb();
+    await db.runAsync('DELETE FROM savings_deposits WHERE id = ?', [id]);
+  }
+
   async replaceAllData(
     snapshot: Omit<AppBackupSnapshot, 'version' | 'exportedAt' | 'settings'>
   ): Promise<void> {
@@ -534,6 +633,8 @@ export class SqliteFinanceRepository implements FinanceRepository {
         DELETE FROM expense_lists;
         DELETE FROM expense_list_items;
         DELETE FROM skipped_recurring;
+        DELETE FROM savings_deposits;
+        DELETE FROM savings_goals;
       `);
 
       for (const c of snapshot.cards) {
@@ -612,6 +713,36 @@ export class SqliteFinanceRepository implements FinanceRepository {
           [sk.recurringId, sk.month]
         );
       }
+
+      for (const goal of snapshot.savingsGoals) {
+        await txn.runAsync(
+          `INSERT INTO savings_goals (id, title, target_cents, deadline_month, archived, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            goal.id,
+            goal.title,
+            goal.targetCents,
+            goal.deadlineMonth ?? null,
+            goal.archived ? 1 : 0,
+            goal.createdAt,
+          ]
+        );
+      }
+
+      for (const deposit of snapshot.savingsDeposits) {
+        await txn.runAsync(
+          `INSERT INTO savings_deposits (id, goal_id, amount_cents, date, note, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            deposit.id,
+            deposit.goalId,
+            deposit.amountCents,
+            deposit.date,
+            deposit.note ?? null,
+            deposit.createdAt,
+          ]
+        );
+      }
     });
   }
 
@@ -624,6 +755,8 @@ export class SqliteFinanceRepository implements FinanceRepository {
       expenseLists: [],
       expenseListItems: [],
       skippedRecurring: [],
+      savingsGoals: [],
+      savingsDeposits: [],
     });
   }
 }

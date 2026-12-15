@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -18,6 +18,12 @@ import {
   type DeviceCalendarOption,
 } from '@/services/calendarIntegration';
 import { sendTestNotification } from '@/services/notificationsService';
+import {
+  DEFAULT_OPENROUTER_MODEL,
+  loadCoachSecrets,
+  saveCoachSecrets,
+  testOpenRouterConnection,
+} from '@/services/savingsCoach';
 import type { ThemePreference } from '@/types/finance';
 
 import { AppButton } from '@/components/ui/AppButton';
@@ -49,6 +55,24 @@ export default function AjustesScreen() {
   const [calendarModalVisible, setCalendarModalVisible] = useState(false);
   const [deviceCalendars, setDeviceCalendars] = useState<DeviceCalendarOption[]>([]);
   const [loadingCalendars, setLoadingCalendars] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [coachLoaded, setCoachLoaded] = useState(false);
+  const [coachKey, setCoachKey] = useState('');
+  const [coachModel, setCoachModel] = useState(DEFAULT_OPENROUTER_MODEL);
+  const [testingCoach, setTestingCoach] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadCoachSecrets().then((secrets) => {
+      if (!active) return;
+      setCoachKey(secrets.apiKey);
+      setCoachModel(secrets.model);
+      setCoachLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleDayOffset = (days: number) => {
     const exists = settings.notifyDaysBefore.includes(days);
@@ -471,6 +495,115 @@ export default function AjustesScreen() {
           compact
           onPress={handleClearAll}
         />
+      </View>
+
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: theme.surface, borderColor: theme.border },
+        ]}
+      >
+        <Pressable
+          onPress={() => setAdvancedOpen((open) => !open)}
+          style={styles.sectionHeader}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir área avançada"
+        >
+          <Ionicons name="key-outline" size={22} color={theme.textMuted} />
+          <AppText variant="h3" style={{ flex: 1 }}>
+            Avançado
+          </AppText>
+          <Ionicons
+            name={advancedOpen ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {advancedOpen ? (
+          <>
+            <AppText variant="caption" tone="secondary">
+              Chave da OpenRouter, só neste aparelho. Ela não entra na cópia de
+              segurança. Crie a conta em openrouter.ai, gere uma chave em Keys
+              (começa com sk-or-v1-) e cole aqui. O modelo padrão é openrouter/free.
+              O plano Google AI Plus não abastece essa chave.
+            </AppText>
+            <TextInput
+              value={coachKey}
+              onChangeText={setCoachKey}
+              placeholder="sk-or-v1-..."
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              style={[
+                styles.input,
+                { color: theme.text, borderColor: theme.borderStrong },
+              ]}
+              accessibilityLabel="Chave da OpenRouter"
+            />
+            <TextInput
+              value={coachModel}
+              onChangeText={setCoachModel}
+              placeholder={DEFAULT_OPENROUTER_MODEL}
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[
+                styles.input,
+                { color: theme.text, borderColor: theme.borderStrong },
+              ]}
+              accessibilityLabel="Modelo da OpenRouter"
+            />
+            <AppButton
+              label="Salvar chave"
+              icon="save-outline"
+              variant="outline"
+              compact
+              disabled={!coachLoaded}
+              onPress={() => {
+                saveCoachSecrets({
+                  apiKey: coachKey,
+                  model: coachModel,
+                })
+                  .then(() => {
+                    Alert.alert(
+                      'Chave salva',
+                      'Ela fica só neste aparelho. No Guardar, o botão Me explica usa esse modelo.'
+                    );
+                  })
+                  .catch(() => {
+                    Alert.alert('Avançado', 'Não foi possível salvar a chave.');
+                  });
+              }}
+            />
+            <AppButton
+              label="Testar"
+              icon="flash-outline"
+              variant="secondary"
+              compact
+              loading={testingCoach}
+              disabled={!coachLoaded}
+              onPress={() => {
+                setTestingCoach(true);
+                saveCoachSecrets({ apiKey: coachKey, model: coachModel })
+                  .then(() => testOpenRouterConnection())
+                  .then((text) => {
+                    Alert.alert('OpenRouter respondeu', text);
+                  })
+                  .catch((err: unknown) => {
+                    Alert.alert(
+                      'Teste da OpenRouter',
+                      err instanceof Error
+                        ? err.message
+                        : 'Não deu para falar com a OpenRouter.'
+                    );
+                  })
+                  .finally(() => setTestingCoach(false));
+              }}
+            />
+          </>
+        ) : null}
       </View>
 
       {/* Modal seletor de calendário do dispositivo */}

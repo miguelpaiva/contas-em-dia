@@ -5,6 +5,8 @@ import type {
   ExpenseListItem,
   MonthKey,
   RecurringTemplate,
+  SavingsDeposit,
+  SavingsGoal,
 } from '@/types/finance';
 import {
   buildSafeDueDate,
@@ -329,6 +331,28 @@ export function buildSampleData(now: Date = new Date()): FinanceDataBundle {
     },
   ];
 
+  const savingsGoals: SavingsGoal[] = [
+    {
+      id: 'sample_goal_reserva',
+      title: 'Reserva de emergência',
+      targetCents: 100000,
+      deadlineMonth: null,
+      archived: false,
+      createdAt,
+    },
+  ];
+
+  const savingsDeposits: SavingsDeposit[] = [
+    {
+      id: 'sample_dep_1',
+      goalId: 'sample_goal_reserva',
+      amountCents: 15000,
+      date: todayKey,
+      note: null,
+      createdAt,
+    },
+  ];
+
   return {
     cards: [nubank, caixa],
     recurringTemplates,
@@ -337,5 +361,7 @@ export function buildSampleData(now: Date = new Date()): FinanceDataBundle {
     expenseLists,
     expenseListItems,
     skippedRecurring: [],
+    savingsGoals,
+    savingsDeposits,
   };
 }

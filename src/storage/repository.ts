@@ -7,6 +7,8 @@ import type {
   ExpenseListItem,
   MonthKey,
   RecurringTemplate,
+  SavingsDeposit,
+  SavingsGoal,
   SkippedRecurring,
 } from '@/types/finance';
 
@@ -18,6 +20,8 @@ export interface FinanceDataBundle {
   expenseLists: ExpenseList[];
   expenseListItems: ExpenseListItem[];
   skippedRecurring: SkippedRecurring[];
+  savingsGoals: SavingsGoal[];
+  savingsDeposits: SavingsDeposit[];
 }
 
 export interface FinanceRepository {
@@ -47,6 +51,12 @@ export interface FinanceRepository {
   deleteExpenseList(id: string): Promise<void>;
   upsertExpenseListItem(item: ExpenseListItem): Promise<void>;
   deleteExpenseListItem(id: string): Promise<void>;
+
+  // Cofrinho
+  upsertSavingsGoal(goal: SavingsGoal): Promise<void>;
+  deleteSavingsGoal(id: string): Promise<void>;
+  upsertSavingsDeposit(deposit: SavingsDeposit): Promise<void>;
+  deleteSavingsDeposit(id: string): Promise<void>;
 
   // Backup / Reset
   replaceAllData(snapshot: Omit<AppBackupSnapshot, 'version' | 'exportedAt' | 'settings'>): Promise<void>;

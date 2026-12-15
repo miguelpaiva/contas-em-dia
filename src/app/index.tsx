@@ -16,6 +16,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useFinance } from '@/context/FinanceContext';
 import type { EntryItem, ExpenseType, TransactionKind } from '@/types/finance';
 import { formatCurrencyCents, getFriendlyGreeting } from '@/utils/format';
+import { suggestMonthlySavingsCents } from '@/utils/savingsRules';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function HomeScreen() {
     monthEntries,
     monthSummary,
     cardSummaries,
+    savingsGoals,
     totalDataCount,
     togglePaid,
     saveEntryToCalendar,
@@ -66,6 +68,11 @@ export default function HomeScreen() {
   };
 
   const balancePositive = monthSummary.balanceProjectedCents >= 0;
+  const activeSavingsGoal = savingsGoals.find((goal) => !goal.archived) ?? null;
+  const suggestedSavingsCents = suggestMonthlySavingsCents(
+    monthSummary.incomeTotalCents,
+    monthSummary.balanceProjectedCents
+  );
   const totalCardUnpaidCents = cardSummaries.reduce(
     (acc, s) => acc + s.unpaidCents,
     0
@@ -218,6 +225,35 @@ export default function HomeScreen() {
           </View>
         </View>
       </View>
+
+      {activeSavingsGoal && suggestedSavingsCents > 0 ? (
+        <Pressable
+          onPress={() => router.push('/guardar')}
+          style={({ pressed }) => [
+            styles.bannerCard,
+            {
+              backgroundColor: theme.primarySoft,
+              borderColor: theme.border,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir o cofrinho"
+        >
+          <View style={[styles.bannerIcon, { backgroundColor: theme.surface }]}>
+            <Ionicons name="wallet" size={22} color={theme.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyBold">
+              Este mês dá para separar {formatCurrencyCents(suggestedSavingsCents)}
+            </AppText>
+            <AppText variant="caption" tone="secondary">
+              Meta {activeSavingsGoal.title}
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.primary} />
+        </Pressable>
+      ) : null}
 
       {/* Botões de ação rápida bem claros */}
       <View style={styles.quickGrid}>
