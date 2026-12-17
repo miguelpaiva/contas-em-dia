@@ -45,3 +45,31 @@ if (!html.includes('manifest.webmanifest')) {
 } else {
   console.log('dist/index.html já tem tags PWA');
 }
+
+// Wrangler (e o .gitignore) não enviam caminhos com "node_modules".
+// As fontes dos ícones caem nesse caminho e o Pages devolve index.html no lugar do .ttf.
+const distDir = path.resolve('dist');
+const bundledModules = path.join(distDir, 'assets/node_modules');
+const vendorDir = path.join(distDir, 'assets/vendor');
+if (fs.existsSync(bundledModules)) {
+  fs.rmSync(vendorDir, { recursive: true, force: true });
+  fs.renameSync(bundledModules, vendorDir);
+  let rewritten = 0;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (full === vendorDir) continue;
+        walk(full);
+        continue;
+      }
+      if (!/\.(js|html|css|json|map)$/.test(entry.name)) continue;
+      const text = fs.readFileSync(full, 'utf8');
+      if (!text.includes('/assets/node_modules/')) continue;
+      fs.writeFileSync(full, text.replaceAll('/assets/node_modules/', '/assets/vendor/'));
+      rewritten += 1;
+    }
+  };
+  walk(distDir);
+  console.log(`Assets de node_modules movidos para assets/vendor (${rewritten} arquivos reescritos)`);
+}

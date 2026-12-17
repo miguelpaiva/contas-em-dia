@@ -1,5 +1,5 @@
 /* Contas em Dia — service worker mínimo (cache do shell da PWA). */
-const CACHE = 'contas-em-dia-shell-v1';
+const CACHE = 'contas-em-dia-shell-v2';
 const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.png'];
 
 self.addEventListener('install', (event) => {
@@ -26,18 +26,21 @@ self.addEventListener('fetch', (event) => {
   // Não cachear APIs / auth
   if (url.pathname.startsWith('/auth')) return;
 
+  const cacheable = url.pathname === '/' || /\.(js|css|png|svg|webmanifest|ico|ttf|woff2?)$/.test(url.pathname);
+
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok && (url.pathname === '/' || url.pathname.match(/\.(js|css|png|svg|webmanifest|ico)$/))) {
-            const clone = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response.ok && cacheable) {
+          const clone = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
   );
 });
