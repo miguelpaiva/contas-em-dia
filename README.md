@@ -18,7 +18,9 @@ Aplicativo React Native (Expo SDK 58 + TypeScript + Expo Router) para **gestão 
   - **Agenda do celular / Google Agenda** (`expo-calendar`) para gravar os vencimentos direto na agenda do aparelho, atalho direto para abrir no **Google Agenda**, e exportação universal de arquivo **`.ics`** (compatível com Google Agenda, Apple Calendar e Outlook).
 - **Offline-first e Acessibilidade**:
   - Funciona sem login obrigatório: dados salvos no próprio aparelho com **SQLite (`expo-sqlite`)** no Android e iOS (e armazenamento local na Web).
-  - Suporte a **Modo Claro acolhedor**, **Modo Escuro**, opção **Letras Maiores** e **Cópia de Segurança (`.json`)**.
+  - Suporte a **Modo Claro acolhedor**, **Modo Escuro**, opção **Letras Maiores** e **Cópia de Segurança (`.json`)**, inclusive **com senha**.
+- **Conta na nuvem (opcional)**: login por **magic link** (Supabase) e sync por snapshot entre aparelhos / PWA.
+- **PWA**: versão web instalável no iPhone e Android — veja [`docs/pwa-cloudflare.md`](docs/pwa-cloudflare.md).
 
 ## Como rodar o projeto
 
@@ -34,10 +36,20 @@ Depois, escolha onde abrir:
 
 > **Dica sobre notificações e agenda nativa**: para testar notificações locais completas no Android (SDK 53+/58+) e integração com calendário do aparelho, recomenda-se usar um **Development Build** (`npx expo run:android` / `npx expo run:ios` ou `eas build`). O atalho para abrir no Google Agenda e a exportação `.ics` funcionam também diretamente.
 
+## Conta na nuvem e PWA
+
+1. Copie `.env.example` → `.env.local` e preencha as chaves do Supabase.
+2. Rode a migration em `supabase/migrations/001_user_backups.sql`.
+3. Para publicar a PWA de graça (Cloudflare Pages ou Vercel): [`docs/pwa-cloudflare.md`](docs/pwa-cloudflare.md).
+
+```bash
+npm run export:web   # Gera a pasta dist/ para deploy
+```
+
 ## Verificações disponíveis
 
 ```bash
-npx tsc --noEmit   # Verifica tipagem TypeScript
-npm run lint       # Verifica regras de ESLint e React Compiler
-npm test           # Executa os testes unitários das regras financeiras e de agenda
+npm run typecheck  # Tipagem TypeScript
+npm run lint       # ESLint e React Compiler
+npm test           # Regras financeiras, backup, sync snapshot
 ```

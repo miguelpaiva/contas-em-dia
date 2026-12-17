@@ -11,6 +11,10 @@ import {
   View,
 } from 'react-native';
 
+import { CloudAccountSection } from '@/components/CloudAccountSection';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppText } from '@/components/ui/AppText';
+import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFinance } from '@/context/FinanceContext';
 import {
@@ -25,10 +29,6 @@ import {
   testOpenRouterConnection,
 } from '@/services/savingsCoach';
 import type { ThemePreference } from '@/types/finance';
-
-import { AppButton } from '@/components/ui/AppButton';
-import { AppText } from '@/components/ui/AppText';
-import { ScreenContainer } from '@/components/ui/ScreenContainer';
 
 const DAY_OFFSETS = [
   { days: 0, label: 'No dia' },
@@ -60,6 +60,13 @@ export default function AjustesScreen() {
   const [coachKey, setCoachKey] = useState('');
   const [coachModel, setCoachModel] = useState(DEFAULT_OPENROUTER_MODEL);
   const [testingCoach, setTestingCoach] = useState(false);
+  const [passwordModal, setPasswordModal] = useState<
+    null | {
+      mode: 'export' | 'import';
+      encryptedFile?: import('@/storage/encryptedBackup').EncryptedBackupFile;
+    }
+  >(null);
+  const [backupPassword, setBackupPassword] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -153,9 +160,12 @@ export default function AjustesScreen() {
     }
   };
 
-  const handleImportBackup = async () => {
+  const handleImportBackup = async (
+    password?: string,
+    encryptedFile?: import('@/storage/encryptedBackup').EncryptedBackupFile
+  ) => {
     try {
-      const ok = await importBackup();
+      const ok = await importBackup(password, encryptedFile);
       if (ok) {
         Alert.alert(
           'Dados restaurados!',
@@ -163,11 +173,54 @@ export default function AjustesScreen() {
         );
       }
     } catch (err) {
+      if (err instanceof Error && err.message === 'BACKUP_NEEDS_PASSWORD') {
+        const encrypted = (
+          err as Error & {
+            encryptedFile?: import('@/storage/encryptedBackup').EncryptedBackupFile;
+          }
+        ).encryptedFile;
+        setBackupPassword('');
+        setPasswordModal({ mode: 'import', encryptedFile: encrypted });
+        return;
+      }
       Alert.alert(
         'Erro ao restaurar',
         err instanceof Error ? err.message : 'Arquivo inválido.'
       );
     }
+  };
+
+  const handleExportPlain = () => {
+    exportBackup().catch((e) =>
+      Alert.alert(
+        'Backup',
+        e instanceof Error ? e.message : 'Não foi possível exportar.'
+      )
+    );
+  };
+
+  const handleConfirmPasswordModal = () => {
+    const mode = passwordModal?.mode;
+    const encryptedFile = passwordModal?.encryptedFile;
+    const password = backupPassword;
+    setPasswordModal(null);
+    if (!mode) return;
+
+    if (mode === 'export') {
+      exportBackup({ password })
+        .then(() => {
+          Alert.alert('Backup criptografado', 'Arquivo gerado com senha.');
+        })
+        .catch((e: unknown) => {
+          Alert.alert(
+            'Backup',
+            e instanceof Error ? e.message : 'Não foi possível exportar.'
+          );
+        });
+      return;
+    }
+
+    void handleImportBackup(password, encryptedFile);
   };
 
   const handleClearAll = () => {
@@ -431,6 +484,8 @@ export default function AjustesScreen() {
         </View>
       </View>
 
+      <CloudAccountSection />
+
       {/* Seção 4: Cópia de Segurança e Dados */}
       <View
         style={[
@@ -444,31 +499,37 @@ export default function AjustesScreen() {
         </View>
 
         <AppText variant="caption" tone="secondary">
-          Seus dados ficam salvos só no seu celular. Faça uma cópia quando
-          quiser guardar no Google Drive ou WhatsApp.
+          Além da nuvem opcional, você pode guardar um arquivo no aparelho,
+          Google Drive ou WhatsApp. Prefira a cópia com senha.
         </AppText>
 
         <AppButton
-          label="Salvar cópia dos meus dados"
+          label="Salvar cópia (sem senha)"
           icon="download-outline"
           variant="outline"
           compact
-          onPress={() =>
-            exportBackup().catch((e) =>
-              Alert.alert(
-                'Backup',
-                e instanceof Error ? e.message : 'Não foi possível exportar.'
-              )
-            )
-          }
+          onPress={handleExportPlain}
+        />
+
+        <AppButton
+          label="Salvar cópia com senha"
+          icon="lock-closed-outline"
+          variant="outline"
+          compact
+          onPress={() => {
+            setBackupPassword('');
+            setPasswordModal({ mode: 'export' });
+          }}
         />
 
         <AppButton
           label="Restaurar cópia salva"
-          icon="cloud-upload-outline"
+          icon="folder-open-outline"
           variant="outline"
           compact
-          onPress={handleImportBackup}
+          onPress={() => {
+            void handleImportBackup();
+          }}
         />
 
         <AppButton
@@ -606,6 +667,62 @@ export default function AjustesScreen() {
         ) : null}
       </View>
 
+      <Modal
+        visible={passwordModal !== null}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPasswordModal(null)}
+      >
+        <View style={styles.passwordOverlay}>
+          <View
+            style={[
+              styles.passwordCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <AppText variant="h3">
+              {passwordModal?.mode === 'export'
+                ? 'Senha do backup'
+                : 'Desbloquear backup'}
+            </AppText>
+            <AppText variant="caption" tone="secondary">
+              {passwordModal?.mode === 'export'
+                ? 'Mínimo de 6 caracteres. Guarde a senha — sem ela não dá para restaurar.'
+                : 'Este arquivo está criptografado. Digite a senha usada na exportação.'}
+            </AppText>
+            <TextInput
+              value={backupPassword}
+              onChangeText={setBackupPassword}
+              placeholder="Senha"
+              placeholderTextColor={theme.textMuted}
+              secureTextEntry
+              autoFocus
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.background,
+                  borderColor: theme.border,
+                  color: theme.text,
+                },
+              ]}
+            />
+            <View style={styles.passwordActions}>
+              <AppButton
+                label="Cancelar"
+                variant="ghost"
+                compact
+                onPress={() => setPasswordModal(null)}
+              />
+              <AppButton
+                label={passwordModal?.mode === 'export' ? 'Salvar' : 'Abrir'}
+                compact
+                onPress={handleConfirmPasswordModal}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Modal seletor de calendário do dispositivo */}
       <Modal
         visible={calendarModalVisible}
@@ -742,6 +859,23 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.md,
     padding: 14,
+  },
+  passwordOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    padding: Spacing.three,
+  },
+  passwordCard: {
+    borderWidth: 1,
+    borderRadius: Radius.xl,
+    padding: 16,
+    gap: 12,
+  },
+  passwordActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
   },
   calDot: {
     width: 14,

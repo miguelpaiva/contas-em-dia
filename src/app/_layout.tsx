@@ -1,10 +1,11 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Image, View } from 'react-native';
 
-import AppTabs from '@/components/app-tabs';
+import { OnboardingGate } from '@/components/OnboardingGate';
+import { AuthProvider } from '@/context/AuthContext';
 import { FinanceProvider, useFinance } from '@/context/FinanceContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -44,15 +45,23 @@ function RootContent() {
   return (
     <ThemeProvider value={theme.isDark ? DarkTheme : DefaultTheme}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <AppTabs />
+      <OnboardingGate>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="auth" />
+          <Stack.Screen name="onboarding" options={{ presentation: 'modal' }} />
+        </Stack>
+      </OnboardingGate>
     </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <FinanceProvider>
-      <RootContent />
-    </FinanceProvider>
+    <AuthProvider>
+      <FinanceProvider>
+        <RootContent />
+      </FinanceProvider>
+    </AuthProvider>
   );
 }

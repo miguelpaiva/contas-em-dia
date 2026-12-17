@@ -40,8 +40,12 @@
       "favicon": "./assets/images/favicon.png",
       "name": "Contas em Dia",
       "shortName": "Contas",
+      "lang": "pt-BR",
       "themeColor": "#0E9F77",
-      "backgroundColor": "#E6F7F1"
+      "backgroundColor": "#E6F7F1",
+      "display": "standalone",
+      "startUrl": "/",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",

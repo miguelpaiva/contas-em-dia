@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFinance } from '@/context/FinanceContext';
 
-export default function AppTabs() {
+export default function TabsLayout() {
   const { theme, monthSummary, settings } = useFinance();
   const insets = useSafeAreaInsets();
   const urgentBadge = monthSummary.overdueCount + monthSummary.dueTodayCount;
