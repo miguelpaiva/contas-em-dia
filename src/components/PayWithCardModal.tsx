@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useFinance } from '@/context/FinanceContext';
@@ -72,7 +73,7 @@ export function PayWithCardModal({
 
   const handleConfirm = async () => {
     if (!cardId) {
-      Alert.alert(
+      appAlert(
         'Escolha um cartão',
         'Cadastre ou selecione o cartão que você usou para pagar.'
       );
@@ -83,12 +84,12 @@ export function PayWithCardModal({
     try {
       await payEntryWithCard(entry, cardId, installments);
       onClose();
-      Alert.alert(
+      appAlert(
         'Pago no cartão ✓',
         `"${entry.title}" foi marcada como paga e o valor foi para a fatura do cartão, sem contar duas vezes no mês.`
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Não foi possível pagar no cartão',
         err instanceof Error ? err.message : 'Tente de novo em instantes.'
       );

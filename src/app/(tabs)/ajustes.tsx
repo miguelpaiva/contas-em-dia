@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import {
 import { CloudAccountSection } from '@/components/CloudAccountSection';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
+import { appAlert } from '@/components/ui/appDialog';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFinance } from '@/context/FinanceContext';
@@ -98,7 +98,7 @@ export default function AjustesScreen() {
     }
     const granted = await enableNotificationsWithPrompt();
     if (!granted) {
-      Alert.alert(
+      appAlert(
         'Permissão necessária',
         'Para te avisar antes do vencimento, libere as notificações do Contas em Dia nas configurações do celular.'
       );
@@ -108,12 +108,12 @@ export default function AjustesScreen() {
   const handleTestNotification = async () => {
     try {
       await sendTestNotification();
-      Alert.alert(
+      appAlert(
         'Aviso enviado!',
         'Em 2 segundos vai aparecer uma notificação de teste no seu celular.'
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Aviso de teste',
         err instanceof Error ? err.message : 'Não foi possível enviar o teste.'
       );
@@ -125,7 +125,7 @@ export default function AjustesScreen() {
     try {
       const list = await listWritableDeviceCalendars();
       if (list.length === 0) {
-        Alert.alert(
+        appAlert(
           'Nenhuma agenda encontrada',
           'Verifique se a permissão de agenda foi liberada ou use o botão "Exportar para Agenda (.ics)" abaixo.'
         );
@@ -134,7 +134,7 @@ export default function AjustesScreen() {
       setDeviceCalendars(list);
       setCalendarModalVisible(true);
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Agenda do celular',
         err instanceof Error ? err.message : 'Não foi possível listar as agendas.'
       );
@@ -147,13 +147,13 @@ export default function AjustesScreen() {
     try {
       const count = await exportMonthToIcs();
       if (count === 0) {
-        Alert.alert(
+        appAlert(
           'Tudo pago!',
           'Não há contas ou faturas pendentes neste mês para mandar para a agenda.'
         );
       }
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Exportar agenda',
         err instanceof Error ? err.message : 'Não foi possível gerar o arquivo.'
       );
@@ -167,7 +167,7 @@ export default function AjustesScreen() {
     try {
       const ok = await importBackup(password, encryptedFile);
       if (ok) {
-        Alert.alert(
+        appAlert(
           'Dados restaurados!',
           'Sua cópia de segurança foi carregada com sucesso.'
         );
@@ -183,7 +183,7 @@ export default function AjustesScreen() {
         setPasswordModal({ mode: 'import', encryptedFile: encrypted });
         return;
       }
-      Alert.alert(
+      appAlert(
         'Erro ao restaurar',
         err instanceof Error ? err.message : 'Arquivo inválido.'
       );
@@ -192,7 +192,7 @@ export default function AjustesScreen() {
 
   const handleExportPlain = () => {
     exportBackup().catch((e) =>
-      Alert.alert(
+      appAlert(
         'Backup',
         e instanceof Error ? e.message : 'Não foi possível exportar.'
       )
@@ -209,10 +209,10 @@ export default function AjustesScreen() {
     if (mode === 'export') {
       exportBackup({ password })
         .then(() => {
-          Alert.alert('Backup criptografado', 'Arquivo gerado com senha.');
+          appAlert('Backup criptografado', 'Arquivo gerado com senha.');
         })
         .catch((e: unknown) => {
-          Alert.alert(
+          appAlert(
             'Backup',
             e instanceof Error ? e.message : 'Não foi possível exportar.'
           );
@@ -224,7 +224,7 @@ export default function AjustesScreen() {
   };
 
   const handleClearAll = () => {
-    Alert.alert(
+    appAlert(
       'Apagar tudo?',
       'Isso apaga todas as contas, salários, cartões e listas deste aparelho. Quer fazer uma cópia antes?',
       [
@@ -538,7 +538,7 @@ export default function AjustesScreen() {
           variant="secondary"
           compact
           onPress={() => {
-            Alert.alert(
+            appAlert(
               'Carregar exemplos?',
               'Isso substitui os dados atuais por exemplos prontos para testar o app.',
               [
@@ -628,13 +628,13 @@ export default function AjustesScreen() {
                   model: coachModel,
                 })
                   .then(() => {
-                    Alert.alert(
+                    appAlert(
                       'Chave salva',
                       'Ela fica só neste aparelho. No Guardar, o botão Me explica usa esse modelo.'
                     );
                   })
                   .catch(() => {
-                    Alert.alert('Avançado', 'Não foi possível salvar a chave.');
+                    appAlert('Avançado', 'Não foi possível salvar a chave.');
                   });
               }}
             />
@@ -650,10 +650,10 @@ export default function AjustesScreen() {
                 saveCoachSecrets({ apiKey: coachKey, model: coachModel })
                   .then(() => testOpenRouterConnection())
                   .then((text) => {
-                    Alert.alert('OpenRouter respondeu', text);
+                    appAlert('OpenRouter respondeu', text);
                   })
                   .catch((err: unknown) => {
-                    Alert.alert(
+                    appAlert(
                       'Teste da OpenRouter',
                       err instanceof Error
                         ? err.message

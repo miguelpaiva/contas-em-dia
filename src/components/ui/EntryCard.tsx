@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CATEGORIES } from '@/constants/categories';
 import { Radius, Spacing } from '@/constants/theme';
@@ -87,11 +89,16 @@ export function EntryCard({
       return;
     }
 
-    Alert.alert('Como você pagou?', entry.title, [
+    appAlert('Como você pagou?', entry.title, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Dinheiro / Pix / Débito', onPress: onTogglePaid },
+      {
+        text: 'Dinheiro / Pix / Débito',
+        icon: 'cash-outline',
+        onPress: onTogglePaid,
+      },
       {
         text: 'No cartão de crédito',
+        icon: 'card-outline',
         onPress: () => onPayWithCard(entry),
       },
     ]);

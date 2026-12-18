@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { Image, View } from 'react-native';
 
 import { OnboardingGate } from '@/components/OnboardingGate';
+import { AppDialogHost } from '@/components/ui/appDialog';
 import { AuthProvider } from '@/context/AuthContext';
 import { FinanceProvider, useFinance } from '@/context/FinanceContext';
 
@@ -61,6 +62,7 @@ export default function RootLayout() {
     <AuthProvider>
       <FinanceProvider>
         <RootContent />
+        <AppDialogHost />
       </FinanceProvider>
     </AuthProvider>
   );

@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,6 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { LIST_PRESETS } from '@/constants/categories';
 import { Radius, Spacing } from '@/constants/theme';
@@ -79,7 +80,7 @@ export default function ListasScreen() {
 
   const handleCreateList = async () => {
     if (!newTitle.trim()) {
-      Alert.alert('Falta o nome', 'Dê um nome fácil para a lista (ex: Mercado).');
+      appAlert('Falta o nome', 'Dê um nome fácil para a lista (ex: Mercado).');
       return;
     }
     const created = await createExpenseList({
@@ -97,7 +98,7 @@ export default function ListasScreen() {
   const handleAddItem = async () => {
     if (!openedList) return;
     if (!itemTitle.trim()) {
-      Alert.alert('Falta o nome do item', 'Ex: Arroz, Leite, Remédio...');
+      appAlert('Falta o nome do item', 'Ex: Arroz, Leite, Remédio...');
       return;
     }
     const cents = itemAmountText.trim()
@@ -116,7 +117,7 @@ export default function ListasScreen() {
   };
 
   const handleDeleteList = (list: ExpenseList) => {
-    Alert.alert(
+    appAlert(
       'Apagar lista?',
       `Quer apagar a lista "${list.title}" e todos os itens dela?`,
       [
@@ -138,7 +139,7 @@ export default function ListasScreen() {
     const hasChecked = openedTotals.checkedCents > 0;
 
     if (!hasChecked && openedTotals.totalCents <= 0) {
-      Alert.alert(
+      appAlert(
         'Sem valores ainda',
         'Coloque o preço nos itens para conseguir lançar o total nos gastos do mês.'
       );
@@ -146,7 +147,7 @@ export default function ListasScreen() {
     }
 
     if (hasChecked && openedTotals.checkedCents < openedTotals.totalCents) {
-      Alert.alert(
+      appAlert(
         'Qual valor quer lançar no mês?',
         `Você marcou ${formatCurrencyCents(openedTotals.checkedCents)} e a lista inteira soma ${formatCurrencyCents(openedTotals.totalCents)}.`,
         [
@@ -155,7 +156,7 @@ export default function ListasScreen() {
             text: `Só os marcados (${formatCurrencyCents(openedTotals.checkedCents)})`,
             onPress: async () => {
               const entry = await launchListIntoMonthExpenses(openedList.id, true);
-              Alert.alert(
+              appAlert(
                 'Lançado no mês!',
                 `"${entry.title}" (${formatCurrencyCents(entry.amountCents)}) entrou nos seus gastos.`
               );
@@ -165,7 +166,7 @@ export default function ListasScreen() {
             text: `Toda a lista (${formatCurrencyCents(openedTotals.totalCents)})`,
             onPress: async () => {
               const entry = await launchListIntoMonthExpenses(openedList.id, false);
-              Alert.alert(
+              appAlert(
                 'Lançado no mês!',
                 `"${entry.title}" (${formatCurrencyCents(entry.amountCents)}) entrou nos seus gastos.`
               );
@@ -178,13 +179,13 @@ export default function ListasScreen() {
 
     launchListIntoMonthExpenses(openedList.id, false)
       .then((entry) => {
-        Alert.alert(
+        appAlert(
           'Lançado no mês!',
           `"${entry.title}" (${formatCurrencyCents(entry.amountCents)}) foi adicionado aos seus gastos do mês.`
         );
       })
       .catch((err) => {
-        Alert.alert(
+        appAlert(
           'Aviso',
           err instanceof Error ? err.message : 'Não foi possível lançar.'
         );

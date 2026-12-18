@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CATEGORIES } from '@/constants/categories';
 import { Radius, Spacing } from '@/constants/theme';
@@ -67,12 +68,12 @@ export function EntryDetailsModal({
   const handleSaveDeviceCalendar = async () => {
     try {
       const calTitle = await saveEntryToCalendar(entry);
-      Alert.alert(
+      appAlert(
         'Adicionado à agenda!',
         `Lembrete salvo em "${calTitle}" com aviso 1 dia antes e no dia do vencimento.`
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Agenda do celular',
         err instanceof Error ? err.message : 'Não foi possível salvar na agenda.'
       );
@@ -83,7 +84,7 @@ export function EntryDetailsModal({
     try {
       await openEntryInGoogleCalendar(entry);
     } catch {
-      Alert.alert(
+      appAlert(
         'Google Agenda',
         'Não foi possível abrir o Google Agenda neste dispositivo.'
       );
@@ -92,7 +93,7 @@ export function EntryDetailsModal({
 
   const handleDelete = () => {
     if (entry.recurringId) {
-      Alert.alert(
+      appAlert(
         'Como quer apagar essa conta mensal?',
         'Escolha se quer tirar só deste mês ou parar de repetir para sempre:',
         [
@@ -118,7 +119,7 @@ export function EntryDetailsModal({
     }
 
     if (entry.installmentGroupId) {
-      Alert.alert(
+      appAlert(
         'Compra parcelada',
         'Quer apagar apenas esta parcela ou todas as parcelas desta compra?',
         [
@@ -143,7 +144,7 @@ export function EntryDetailsModal({
       return;
     }
 
-    Alert.alert(
+    appAlert(
       'Apagar anotação?',
       `Tem certeza que quer apagar "${entry.title}"?`,
       [

@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CardFormModal } from '@/components/CardFormModal';
 import { EntryDetailsModal } from '@/components/EntryDetailsModal';
@@ -55,12 +57,12 @@ export default function HomeScreen() {
   const handleQuickCalendar = async (entry: EntryItem) => {
     try {
       const calTitle = await saveEntryToCalendar(entry);
-      Alert.alert(
+      appAlert(
         'Lembrete salvo!',
         `Colocamos "${entry.title}" na agenda "${calTitle}".`
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Agenda do celular',
         err instanceof Error ? err.message : 'Não foi possível salvar na agenda.'
       );

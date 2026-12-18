@@ -22,6 +22,7 @@ interface AppButtonProps {
   disabled?: boolean;
   loading?: boolean;
   compact?: boolean;
+  numberOfLines?: number;
   style?: ViewStyle;
 }
 
@@ -33,6 +34,7 @@ export function AppButton({
   disabled = false,
   loading = false,
   compact = false,
+  numberOfLines = 1,
   style,
 }: AppButtonProps) {
   const { theme } = useFinance();
@@ -86,7 +88,7 @@ export function AppButton({
           <AppText
             variant={compact ? 'captionBold' : 'bodyBold'}
             style={{ color: fg }}
-            numberOfLines={1}
+            numberOfLines={numberOfLines}
           >
             {label}
           </AppText>

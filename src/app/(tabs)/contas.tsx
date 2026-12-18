@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CardFormModal } from '@/components/CardFormModal';
 import { EntryDetailsModal } from '@/components/EntryDetailsModal';
@@ -90,12 +91,12 @@ export default function ContasScreen() {
   const handleQuickCalendar = async (entry: EntryItem) => {
     try {
       const calTitle = await saveEntryToCalendar(entry);
-      Alert.alert(
+      appAlert(
         'Lembrete salvo!',
         `Colocamos "${entry.title}" na agenda "${calTitle}".`
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Agenda do celular',
         err instanceof Error ? err.message : 'Não foi possível salvar na agenda.'
       );

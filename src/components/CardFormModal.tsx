@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,6 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CARD_COLORS } from '@/constants/categories';
 import { Radius, Spacing } from '@/constants/theme';
@@ -76,7 +77,7 @@ function CardFormContent({
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert(
+      appAlert(
         'Falta o nome do cartão',
         'Ex: Nubank, Caixa, Itaú, Cartão da Loja...'
       );
@@ -86,7 +87,7 @@ function CardFormContent({
     const cDay = Number(closingDay);
     const dDay = Number(dueDay);
     if (!cDay || cDay < 1 || cDay > 31 || !dDay || dDay < 1 || dDay > 31) {
-      Alert.alert(
+      appAlert(
         'Dia inválido',
         'Informe um dia entre 1 e 31 para o fechamento e para o vencimento.'
       );
@@ -115,7 +116,7 @@ function CardFormContent({
 
   const handleDelete = () => {
     if (!editingCard) return;
-    Alert.alert(
+    appAlert(
       'Excluir cartão?',
       `Quer remover "${editingCard.name}" da sua lista de cartões?`,
       [

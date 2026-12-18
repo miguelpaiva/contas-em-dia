@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import { CardFormModal } from '@/components/CardFormModal';
 import { EntryDetailsModal } from '@/components/EntryDetailsModal';
@@ -42,12 +44,12 @@ export default function CartoesScreen() {
   const handleCalendarCard = async (cardId: string, cardName: string) => {
     try {
       const calTitle = await saveCardStatementToCalendar(cardId, currentMonth);
-      Alert.alert(
+      appAlert(
         'Vencimento na agenda!',
         `Lembrete da fatura ${cardName} salvo em "${calTitle}".`
       );
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Agenda do celular',
         err instanceof Error ? err.message : 'Não foi possível salvar na agenda.'
       );

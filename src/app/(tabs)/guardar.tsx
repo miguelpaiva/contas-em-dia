@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
+import { appAlert } from '@/components/ui/appDialog';
 import { AppText } from '@/components/ui/AppText';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Radius, Spacing } from '@/constants/theme';
@@ -138,15 +138,15 @@ export default function GuardarScreen() {
     const targetCents = parseBrazilianCurrencyToCents(targetDraft);
     const deadline = deadlineDraft.trim();
     if (!title) {
-      Alert.alert('Nome da meta', 'Escreva para que é esse dinheiro. Exemplo: Reserva.');
+      appAlert('Nome da meta', 'Escreva para que é esse dinheiro. Exemplo: Reserva.');
       return;
     }
     if (targetCents === null || targetCents <= 0) {
-      Alert.alert('Valor da meta', 'Digite quanto você quer juntar. Exemplo: 1000 ou 1.000,00.');
+      appAlert('Valor da meta', 'Digite quanto você quer juntar. Exemplo: 1000 ou 1.000,00.');
       return;
     }
     if (deadline && !DEADLINE_PATTERN.test(deadline)) {
-      Alert.alert('Prazo', 'Use o mês neste formato: 2027-06. Ou deixe em branco.');
+      appAlert('Prazo', 'Use o mês neste formato: 2027-06. Ou deixe em branco.');
       return;
     }
 
@@ -167,7 +167,7 @@ export default function GuardarScreen() {
       ? parseBrazilianCurrencyToCents(typed)
       : suggestedCents;
     if (amountCents === null || amountCents <= 0) {
-      Alert.alert(
+      appAlert(
         'Quanto guardou',
         'Digite o valor que você separou. Exemplo: 50 ou 50,00.'
       );
@@ -199,7 +199,7 @@ export default function GuardarScreen() {
       setCoachText(result.text);
       setCoachFromModel(result.fromModel);
       if (!result.fromModel) {
-        Alert.alert(
+        appAlert(
           'Texto do aparelho',
           'Não deu para usar a OpenRouter agora. A frase de baixo foi calculada aqui.'
         );
@@ -419,7 +419,7 @@ export default function GuardarScreen() {
                   </View>
                   <Pressable
                     onPress={() =>
-                      Alert.alert('Tirar este valor?', 'Ele sai só deste cofrinho.', [
+                      appAlert('Tirar este valor?', 'Ele sai só deste cofrinho.', [
                         { text: 'Cancelar', style: 'cancel' },
                         {
                           text: 'Tirar',
@@ -451,7 +451,7 @@ export default function GuardarScreen() {
                 icon="archive-outline"
                 variant="ghost"
                 onPress={() =>
-                  Alert.alert(
+                  appAlert(
                     'Arquivar meta?',
                     'Ela sai da lista. O que você já separou continua salvo no aparelho.',
                     [
@@ -478,7 +478,7 @@ export default function GuardarScreen() {
                 icon="trash-outline"
                 variant="danger"
                 onPress={() =>
-                  Alert.alert(
+                  appAlert(
                     'Apagar meta?',
                     'Os valores separados desta meta também saem do app.',
                     [

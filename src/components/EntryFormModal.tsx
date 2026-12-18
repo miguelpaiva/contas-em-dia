@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,6 +11,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+import { appAlert } from '@/components/ui/appDialog';
 
 import {
   CATEGORIES,
@@ -301,7 +302,7 @@ function EntryFormContent({
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert(
+      appAlert(
         'Falta um nome',
         'Escreva um nome fácil para lembrar depois (ex: Conta de Luz, Salário, Mercado).'
       );
@@ -309,7 +310,7 @@ function EntryFormContent({
     }
 
     if (parsedCents === null || parsedCents <= 0) {
-      Alert.alert(
+      appAlert(
         'Falta o valor',
         'Digite quanto custou ou quanto entrou (por exemplo: 150,00).'
       );
@@ -317,7 +318,7 @@ function EntryFormContent({
     }
 
     if (!isEditing && kind === 'expense' && expenseType === 'card' && !cardId) {
-      Alert.alert(
+      appAlert(
         'Escolha um cartão',
         'Cadastre ou selecione o cartão dessa compra.'
       );
@@ -332,7 +333,7 @@ function EntryFormContent({
       paidWithCard;
 
     if (payingBillWithCard && !cardId) {
-      Alert.alert(
+      appAlert(
         'Escolha um cartão',
         'Selecione o cartão que você usou para pagar essa conta.'
       );
@@ -375,10 +376,10 @@ function EntryFormContent({
 
       onClose();
       if (result.calendarMessage) {
-        Alert.alert('Tudo salvo!', result.calendarMessage);
+        appAlert('Tudo salvo!', result.calendarMessage);
       }
     } catch (err) {
-      Alert.alert(
+      appAlert(
         'Ops, algo deu errado',
         err instanceof Error ? err.message : 'Não foi possível salvar.'
       );

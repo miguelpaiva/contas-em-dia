@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Alert, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
+import { appAlert } from '@/components/ui/appDialog';
 import { Radius } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useFinance } from '@/context/FinanceContext';
@@ -18,16 +19,6 @@ function formatCloudDate(iso: string | null): string {
   } catch {
     return iso;
   }
-}
-
-function confirmAction(title: string, message: string): boolean {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
-      return window.confirm(`${title}\n\n${message}`);
-    }
-    return true;
-  }
-  return true;
 }
 
 export function CloudAccountSection() {
@@ -49,11 +40,7 @@ export function CloudAccountSection() {
   const notify = (title: string, message: string, tone: 'ok' | 'error' = 'ok') => {
     setStatusTone(tone);
     setStatusMessage(`${title}: ${message}`);
-    if (Platform.OS === 'web') {
-      console[tone === 'error' ? 'error' : 'info'](`[Contas] ${title}: ${message}`);
-      return;
-    }
-    Alert.alert(title, message);
+    appAlert(title, message);
   };
 
   const runPush = async () => {
@@ -122,20 +109,7 @@ export function CloudAccountSection() {
   };
 
   const handlePush = () => {
-    if (Platform.OS === 'web') {
-      if (
-        !confirmAction(
-          'Enviar para a nuvem?',
-          'Isso substitui a cópia salva na sua conta pelos dados deste aparelho.'
-        )
-      ) {
-        return;
-      }
-      void runPush();
-      return;
-    }
-
-    Alert.alert(
+    appAlert(
       'Enviar para a nuvem?',
       'Isso substitui a cópia salva na sua conta pelos dados deste aparelho.',
       [
@@ -146,20 +120,7 @@ export function CloudAccountSection() {
   };
 
   const handlePull = () => {
-    if (Platform.OS === 'web') {
-      if (
-        !confirmAction(
-          'Baixar da nuvem?',
-          'Isso substitui os dados deste aparelho pela cópia da sua conta.'
-        )
-      ) {
-        return;
-      }
-      void runPull();
-      return;
-    }
-
-    Alert.alert(
+    appAlert(
       'Baixar da nuvem?',
       'Isso substitui os dados deste aparelho pela cópia da sua conta.',
       [
